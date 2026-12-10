@@ -30,6 +30,10 @@ add_executable(vector_sum02 src/01_reduction/vector_sum02.cu)
 add_executable(vector_sum03 src/01_reduction/vector_sum03.cu)
 add_executable(vector_sum04 src/01_reduction/vector_sum04.cu)
 add_executable(vector_sum05 src/01_reduction/vector_sum05.cu)
+add_executable(dot01        src/01_reduction/dot01.cu)
+add_executable(dot02        src/01_reduction/dot02.cu)
+
+
 
 
 

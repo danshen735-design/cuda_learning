@@ -14,6 +14,9 @@ cat << 'EOF' > README.md
 - `src/01_reduction/vector_sum03.cu`：两阶段多 Kernel 接力归约（无锁、确定性计算顺序）
 - `src/01_reduction/vector_sum04.cu`：`float4` 向量化访存 + 共享内存归约 + `atomicAdd`
 - `src/01_reduction/vector_sum05.cu`：`float4` 向量化访存 + 两级 Warp Shuffle (`__shfl_down_sync`) + 共享内存汇总
+- `src/01_reduction/dot01.cu`： `float4` 向量化访存 + 共享内存归约 + `atomicAdd`
+
+
 
 ## 🛠️ 编译与运行
 
@@ -39,11 +42,13 @@ cat << 'EOF' > README.md
 | `vector_sum01` | 单 Block + Grid-Stride 循环 + 共享内存树状归约 | `<<<1, 256>>>` | `11.3972 ms` | `3.51 GB/s` | 基准 (1.0x) |
 | `vector_sum02` | 多 Block + Grid-Stride 循环 + 共享内存归约 + `atomicAdd` | `<<<256, 256>>>` | `0.3283 ms` | `121.84 GB/s` | 34.7x |
 | `vector_sum03` | 两阶段多 Kernel 接力归约（无 `cudaMemset`、无原子锁） | `<<<256, 256>>>` + `<<<1, 256>>>` | `0.33847 ms` | `118.179 GB/s` | 33.7x |
-| `vector_sum04` | `float4` 向量化访存 + 共享内存归约 + `atomicAdd` | `<<<256, 256>>>` | **`0.220143 ms`** | **`181.7 GB/s`** | **51.8x** |
+| `vector_sum04` | `float4` 向量化访存 + 共享内存归约 + `atomicAdd` | `<<<256, 256>>>` | `0.220143 ms` | `181.7 GB/s` | 51.8x |
 | `vector_sum05` | `float4` 向量化访存 + 两级 Warp Shuffle (`__shfl_down_sync`) + 共享内存汇总 | `<<<256, 256>>>` | `0.228364 ms` | `175.159 GB/s` | 49.9x |
 
-### 3. Warp Shuffle 观察记录
+### 3. Dot Product（向量点乘，N = 10,000,000）
 
-- 在 `N = 10,000,000`、`<<<256, 256>>>` 配置下连续跑约 14 轮，`vector_sum05` 整体仍略慢于 `vector_sum04`（约几微秒级波动）。
-- 原因是该场景下全局访存占大头、单块同步次数较少，`vector_sum05` 多出组长写共享内存、同步与二次洗牌步骤；当 Block 线程数更大或块内同步更频繁时，Warp Shuffle 的寄存器级优势会更明显。
+| 版本 | 核心实现策略 | Grid / Block 配置 | 平均用时 | 有效带宽 | 性能提升 |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `dot01` | `float4` 向量化读取 + Shared Memory 树状归约 + `atomicAdd` | `<<<256, 256>>>` | `0.444434 ms` | `180.004 GB/s` | 基准（1.0x） |
+| `dot02` | `float4` 向量化读取 + 两级 Warp Shuffle 归约 + Shared Memory 汇总 + `atomicAdd` | `<<<256, 256>>>` | `0.458556 ms` | `174.461 GB/s` | `0.969x` |
 EOF
