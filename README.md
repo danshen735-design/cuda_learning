@@ -1,22 +1,25 @@
 cat << 'EOF' > README.md
 # CUDA Parallel Algorithms Learning
 
-基于 C++20、CMake 与 CUDA 手写实现的高性能 GPU 并行算子学习仓库，重点关注访存合并、共享内存（Shared Memory）、原子操作与实测有效带宽优化。
+基于 C++20、CMake 与 CUDA 手写实现的高性能 GPU 并行算子学习仓库，重点关注访存合并、共享内存（Shared Memory）、Warp Shuffle、原子操作与实测有效带宽优化。
 
 ## 📁 项目结构
 
-* `CMakeLists.txt`：CMake 构建配置（自动匹配本机 GPU 算力，默认 Release 优化）
-* `include/cuda_utils.cuh`：RAII 显存封装 (`DeviceBuffer<T>`) 与 `cudaEvent` 精准计时工具
-* `src/00_saxpy/saxpy01.cu`：SAXPY 基础网格跨步实现
-* `src/00_saxpy/saxpy02.cu`：SAXPY `float4` 向量化访存优化
-* `src/01_reduction/vector_sum01.cu`：单 Block 共享内存树状归约
-* `src/01_reduction/vector_sum02.cu`：多 Block 网格跨步 + 共享内存归约 + `atomicAdd` 汇总
+- `CMakeLists.txt`：CMake 构建配置（自动匹配本机 GPU 算力，默认 Release 优化）
+- `include/cuda_utils.cuh`：RAII 显存封装 (`DeviceBuffer<T>`) 与 `cudaEvent` 精准计时工具
+- `src/00_saxpy/saxpy01.cu`：SAXPY 基础网格跨步实现
+- `src/00_saxpy/saxpy02.cu`：SAXPY `float4` 向量化访存优化
+- `src/01_reduction/vector_sum01.cu`：单 Block 共享内存树状归约
+- `src/01_reduction/vector_sum02.cu`：多 Block 网格跨步 + 共享内存归约 + `atomicAdd` 汇总
+- `src/01_reduction/vector_sum03.cu`：两阶段多 Kernel 接力归约（无锁、确定性计算顺序）
+- `src/01_reduction/vector_sum04.cu`：`float4` 向量化访存 + 共享内存归约 + `atomicAdd`
+- `src/01_reduction/vector_sum05.cu`：`float4` 向量化访存 + 两级 Warp Shuffle (`__shfl_down_sync`) + 共享内存汇总
 
 ## 🛠️ 编译与运行
 
 1. 生成构建文件：`cmake -S . -B build`
 2. 编译所有算子：`cmake --build build`
-3. 运行测试：`./build/vector_sum02`
+3. 运行测试：`./build/vector_sum05`
 
 ## 📊 算子性能基准测试 (Benchmark)
 
@@ -34,5 +37,13 @@ cat << 'EOF' > README.md
 | 版本 | 核心实现策略 | Grid / Block 配置 | 平均用时 | 有效带宽 | 性能提升 |
 | :--- | :--- | :--- | :---: | :---: | :---: |
 | `vector_sum01` | 单 Block + Grid-Stride 循环 + 共享内存树状归约 | `<<<1, 256>>>` | `11.3972 ms` | `3.51 GB/s` | 基准 (1.0x) |
-| `vector_sum02` | 多 Block + Grid-Stride 循环 + 共享内存树状归约 + `atomicAdd` | `<<<256, 256>>>` | **`0.3283 ms`** | **`121.84 GB/s`** | **34.7x** |
+| `vector_sum02` | 多 Block + Grid-Stride 循环 + 共享内存归约 + `atomicAdd` | `<<<256, 256>>>` | `0.3283 ms` | `121.84 GB/s` | 34.7x |
+| `vector_sum03` | 两阶段多 Kernel 接力归约（无 `cudaMemset`、无原子锁） | `<<<256, 256>>>` + `<<<1, 256>>>` | `0.33847 ms` | `118.179 GB/s` | 33.7x |
+| `vector_sum04` | `float4` 向量化访存 + 共享内存归约 + `atomicAdd` | `<<<256, 256>>>` | **`0.220143 ms`** | **`181.7 GB/s`** | **51.8x** |
+| `vector_sum05` | `float4` 向量化访存 + 两级 Warp Shuffle (`__shfl_down_sync`) + 共享内存汇总 | `<<<256, 256>>>` | `0.228364 ms` | `175.159 GB/s` | 49.9x |
+
+### 3. Warp Shuffle 观察记录
+
+- 在 `N = 10,000,000`、`<<<256, 256>>>` 配置下连续跑约 14 轮，`vector_sum05` 整体仍略慢于 `vector_sum04`（约几微秒级波动）。
+- 原因是该场景下全局访存占大头、单块同步次数较少，`vector_sum05` 多出组长写共享内存、同步与二次洗牌步骤；当 Block 线程数更大或块内同步更频繁时，Warp Shuffle 的寄存器级优势会更明显。
 EOF

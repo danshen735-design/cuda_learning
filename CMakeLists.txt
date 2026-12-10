@@ -27,6 +27,10 @@ add_executable(saxpy01 src/00_saxpy/saxpy01.cu)
 add_executable(saxpy02 src/00_saxpy/saxpy02.cu)
 add_executable(vector_sum01 src/01_reduction/vector_sum01.cu)
 add_executable(vector_sum02 src/01_reduction/vector_sum02.cu)
+add_executable(vector_sum03 src/01_reduction/vector_sum03.cu)
+add_executable(vector_sum04 src/01_reduction/vector_sum04.cu)
+add_executable(vector_sum05 src/01_reduction/vector_sum05.cu)
+
 
 
 
