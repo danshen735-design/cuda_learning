@@ -1,0 +1,32 @@
+cmake_minimum_required(VERSION 3.18)
+
+# 1. 声明项目名称与支持的语言（同时开启 CXX 和 CUDA）
+project(cuda_operators LANGUAGES CXX CUDA)
+
+# 2. 统一设置 C++17 和 CUDA 17 标准（支持 10'000'000 数字分隔符等特性）
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CUDA_STANDARD 17)
+set(CMAKE_CUDA_STANDARD_REQUIRED ON)
+
+# 3. 自动匹配本机显卡算力架构（CMake 3.24+ 原生支持 native）
+if(NOT DEFINED CMAKE_CUDA_ARCHITECTURES)
+    set(CMAKE_CUDA_ARCHITECTURES native)
+endif()
+
+# 4. 默认开启 Release 高性能编译优化（避免 Debug 模式拖慢测速）
+if(NOT CMAKE_BUILD_TYPE)
+    set(CMAKE_BUILD_TYPE Release)
+endif()
+
+# 5. 设置全局头文件搜索目录（以后所有 .cu 文件直接写 #include "cuda_utils.cuh" 即可）
+include_directories(${CMAKE_CURRENT_SOURCE_DIR}/include)
+
+# 6. 编译目标（以后每新增一个算子，照抄这一行即可）
+add_executable(saxpy01 src/00_saxpy/saxpy01.cu)
+add_executable(saxpy02 src/00_saxpy/saxpy02.cu)
+add_executable(vector_sum01 src/01_reduction/vector_sum01.cu)
+
+
+
+
