@@ -23,8 +23,9 @@ endif()
 include_directories(${CMAKE_CURRENT_SOURCE_DIR}/include)
 
 # 6. 编译目标（以后每新增一个算子，照抄这一行即可）
-add_executable(saxpy01 src/00_saxpy/saxpy01.cu)
-add_executable(saxpy02 src/00_saxpy/saxpy02.cu)
+add_executable(saxpy01      src/00_saxpy/saxpy01.cu)
+add_executable(saxpy02      src/00_saxpy/saxpy02.cu)
+
 add_executable(vector_sum01 src/01_reduction/vector_sum01.cu)
 add_executable(vector_sum02 src/01_reduction/vector_sum02.cu)
 add_executable(vector_sum03 src/01_reduction/vector_sum03.cu)
@@ -32,6 +33,17 @@ add_executable(vector_sum04 src/01_reduction/vector_sum04.cu)
 add_executable(vector_sum05 src/01_reduction/vector_sum05.cu)
 add_executable(dot01        src/01_reduction/dot01.cu)
 add_executable(dot02        src/01_reduction/dot02.cu)
+
+add_executable(scan01       src/02_scan/scan01.cu)
+add_executable(scan02       src/02_scan/scan02.cu)
+add_executable(scan03       src/02_scan/scan03.cu)
+add_executable(scan04       src/02_scan/scan04.cu)
+add_executable(scan05       src/02_scan/scan05.cu)
+
+
+
+
+
 
 
 

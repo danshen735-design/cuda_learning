@@ -15,6 +15,8 @@ cat << 'EOF' > README.md
 - `src/01_reduction/vector_sum04.cu`：`float4` 向量化访存 + 共享内存归约 + `atomicAdd`
 - `src/01_reduction/vector_sum05.cu`：`float4` 向量化访存 + 两级 Warp Shuffle (`__shfl_down_sync`) + 共享内存汇总
 - `src/01_reduction/dot01.cu`： `float4` 向量化访存 + 共享内存归约 + `atomicAdd`
+- `src/01_reduction/dot02.cu`： `float4` 向量化访存 +两级 Warp Shuffle  + `atomicAdd`
+
 
 
 
@@ -51,4 +53,16 @@ cat << 'EOF' > README.md
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | `dot01` | `float4` 向量化读取 + Shared Memory 树状归约 + `atomicAdd` | `<<<256, 256>>>` | `0.444434 ms` | `180.004 GB/s` | 基准（1.0x） |
 | `dot02` | `float4` 向量化读取 + 两级 Warp Shuffle 归约 + Shared Memory 汇总 + `atomicAdd` | `<<<256, 256>>>` | `0.458556 ms` | `174.461 GB/s` | `0.969x` |
+
+### 4. 前缀和（Inclusive Scan）
+
+| 版本 | 核心实现思路 | 测试配置 | 结果校验 | 平均用时 | 有效带宽 |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `scan01` | 单 Block Hillis-Steele 双缓冲（`src` / `dst`）动态共享内存前缀和 | `N = 1,000`，`<<<1, 256>>>` | 通过（末尾总和 `499500`） | `0.01872 ms` | `0.42735 GB/s` |
+| `scan02` | 多 Block 分块 Hillis-Steele 局部前缀和 + 块总和偏移修正（`add_block_offsets`） | `N = 10,000,000`，`<<<2048, 256>>>` | 通过（最终前缀和 `5e+13`） | `5.38577 ms` | `29.7079 GB/s` |
+| `scan03` | 线程内局部前缀和 + Block 内 Hillis-Steele 扫描线程总和 + Block 间偏移修正 | `N = 10,000,000`，`<<<2048, 256>>>` | 通过（最终前缀和 `5e+13`） | `2.70025 ms` | `59.2538 GB/s` |
+| `scan04` | 单 Block Blelloch Scan（Upsweep + Downsweep）+ Exclusive 转 Inclusive | `N = 4096`，`<<<1, 256>>>` | 通过（最终前缀和 `8.39066e+06`） | `0.0841952 ms` | `0.389191 GB/s` |
+| `scan05` | Multi-Block Blelloch Scan（Block 内 Blelloch + Block 总和 Hillis-Steele + Offset 修正） | `N = 65,536`，`<<<256, 256>>>` | 通过（最终前缀和 `262139`） | `0.051536 ms` | `20.426 GB/s` |
+
+
 EOF
