@@ -7,17 +7,7 @@ cat << 'EOF' > README.md
 
 - `CMakeLists.txt`：CMake 构建配置（自动匹配本机 GPU 算力，默认 Release 优化）
 - `include/cuda_utils.cuh`：RAII 显存封装 (`DeviceBuffer<T>`) 与 `cudaEvent` 精准计时工具
-- `src/00_saxpy/saxpy01.cu`：SAXPY 基础网格跨步实现
-- `src/00_saxpy/saxpy02.cu`：SAXPY `float4` 向量化访存优化
-- `src/01_reduction/vector_sum01.cu`：单 Block 共享内存树状归约
-- `src/01_reduction/vector_sum02.cu`：多 Block 网格跨步 + 共享内存归约 + `atomicAdd` 汇总
-- `src/01_reduction/vector_sum03.cu`：两阶段多 Kernel 接力归约（无锁、确定性计算顺序）
-- `src/01_reduction/vector_sum04.cu`：`float4` 向量化访存 + 共享内存归约 + `atomicAdd`
-- `src/01_reduction/vector_sum05.cu`：`float4` 向量化访存 + 两级 Warp Shuffle (`__shfl_down_sync`) + 共享内存汇总
-- `src/01_reduction/dot01.cu`： `float4` 向量化访存 + 共享内存归约 + `atomicAdd`
-- `src/01_reduction/dot02.cu`： `float4` 向量化访存 +两级 Warp Shuffle  + `atomicAdd`
-
-
+- `src/`：GPU并行算子
 
 
 ## 🛠️ 编译与运行
@@ -64,5 +54,10 @@ cat << 'EOF' > README.md
 | `scan04` | 单 Block Blelloch Scan（Upsweep + Downsweep）+ Exclusive 转 Inclusive | `N = 4096`，`<<<1, 256>>>` | 通过（最终前缀和 `8.39066e+06`） | `0.0841952 ms` | `0.389191 GB/s` |
 | `scan05` | Multi-Block Blelloch Scan（Block 内 Blelloch + Block 总和 Hillis-Steele + Offset 修正） | `N = 65,536`，`<<<256, 256>>>` | 通过（最终前缀和 `262139`） | `0.051536 ms` | `20.426 GB/s` |
 
+### 5. Stream Compaction（流压缩）
+
+| 版本 | 核心实现策略 | 测试配置 | 保留比例 | 平均用时 | 有效带宽 |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `compact01` | Multi-Block + Global Memory `atomicAdd` 分配输出位置（Unstable Compaction） | `N = 10,000,000`，`<<<39063, 256>>>` | 50% | `0.683061 ms` | `87.8399 GB/s` |
 
 EOF
