@@ -54,10 +54,21 @@ cat << 'EOF' > README.md
 | `scan04` | 单 Block Blelloch Scan（Upsweep + Downsweep）+ Exclusive 转 Inclusive | `N = 4096`，`<<<1, 256>>>` | 通过（最终前缀和 `8.39066e+06`） | `0.0841952 ms` | `0.389191 GB/s` |
 | `scan05` | Multi-Block Blelloch Scan（Block 内 Blelloch + Block 总和 Hillis-Steele + Offset 修正） | `N = 65,536`，`<<<256, 256>>>` | 通过（最终前缀和 `262139`） | `0.051536 ms` | `20.426 GB/s` |
 
-### 5. Stream Compaction（流压缩）
+### 5. Stream Compaction（N = 10,000,000）
 
-| 版本 | 核心实现策略 | 测试配置 | 保留比例 | 平均用时 | 有效带宽 |
+#### Unstable Compaction（不稳定压缩）
+
+| 版本 | 核心实现策略 | Grid / Block | 保留比例 | 平均用时 | 有效带宽 |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `compact01` | Multi-Block + Global Memory `atomicAdd` 分配输出位置（Unstable Compaction） | `N = 10,000,000`，`<<<39063, 256>>>` | 50% | `0.683061 ms` | `87.8399 GB/s` |
+| `unstable01` | 多 Block + AtomicAdd（NVCC 自动 Warp Aggregation） | `<<<39063, 256>>>` | 50% | 0.683061 ms | 87.8399 GB/s |
+| `unstable02` | 手动 Warp Aggregation（Ballot + POPC + Rank + Shuffle） | `<<<39063, 256>>>` | 50% | 3.48377 ms | 17.2227 GB/s |
+
+**性能分析：**
+- `unstable01` 的 SASS 中出现 `VOTE.ANY`、`POPC`、`ATOM.E.ADD`、`SHFL.IDX` 等指令，表明 NVCC 很可能已经自动进行了 Warp Aggregation。
+- `unstable02` 手动实现 Warp Aggregation 后，性能反而下降。
+- `unstable01` 比 `unstable02` 快约 5.1 倍。
+- 实验说明：手动优化不一定优于编译器优化，需要结合 SASS 和 Benchmark 判断。
+
+
 
 EOF
