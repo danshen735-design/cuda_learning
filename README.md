@@ -54,9 +54,7 @@ cat << 'EOF' > README.md
 | `scan04` | 单 Block Blelloch Scan（Upsweep + Downsweep）+ Exclusive 转 Inclusive | `N = 4096`，`<<<1, 256>>>` | 通过（最终前缀和 `8.39066e+06`） | `0.0841952 ms` | `0.389191 GB/s` |
 | `scan05` | Multi-Block Blelloch Scan（Block 内 Blelloch + Block 总和 Hillis-Steele + Offset 修正） | `N = 65,536`，`<<<256, 256>>>` | 通过（最终前缀和 `262139`） | `0.051536 ms` | `20.426 GB/s` |
 
-### 5. Stream Compaction（N = 10,000,000）
-
-#### Unstable Compaction（不稳定压缩）
+### 5. Unstable Compaction（不稳定压缩）（N = 10,000,000）
 
 | 版本 | 核心实现策略 | Grid / Block | 保留比例 | 平均用时 | 有效带宽 |
 | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -69,6 +67,19 @@ cat << 'EOF' > README.md
 - `unstable01` 比 `unstable02` 快约 5.1 倍。
 - 实验说明：手动优化不一定优于编译器优化，需要结合 SASS 和 Benchmark 判断。
 
+### 6. Stable Compaction（稳定压缩）
+
+| 版本 | 核心实现策略 | Grid / Block | 输入规模 | 保留数量 | 平均用时 | 有效带宽 |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `stable01` | Flag + Blelloch Exclusive Scan + Scatter | `<<<1, 256>>>` | 256 | 127 | 0.0336307 ms | 0.0607778 GB/s |
+| `stable02` | 多 Block + Thread Local Count + Blelloch Scan + Block Offset + Scatter | `<<<256, 256>>>` | 262,144 (M=4) | 131,071 | 0.0807219 ms | 68.2354 GB/s |
+| `stable02` | 多 Block + Thread Local Count + Blelloch Scan + Block Offset + Scatter | `<<<256, 256>>>` | 9,961,472 (M=152) | 4,980,735 | 35.3272 ms | 5.64705 GB/s |
+
+### 7. Stable partition（稳定划分）
+
+| 版本 | 核心实现策略 | Grid / Block | 输入规模 | 正数数量 | 平均用时 | 有效带宽 |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `stable_partition01` | Multi Block + Thread Local Count + Blelloch Scan + Block Offset + Scatter | `<<<256, 256>>>` | 10,000,000 | 2,500,000 | 46.1833 ms | 5.19668 GB/s |
 
 
 EOF

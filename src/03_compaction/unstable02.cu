@@ -3,7 +3,7 @@
 #include <vector>
 #include <cmath>
 
-// Warp Aggregated Atomics
+
 __global__ void compact02(
     int *out,
     int *count,

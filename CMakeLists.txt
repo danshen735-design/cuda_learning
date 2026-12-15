@@ -40,8 +40,21 @@ add_executable(scan03       src/02_scan/scan03.cu)
 add_executable(scan04       src/02_scan/scan04.cu)
 add_executable(scan05       src/02_scan/scan05.cu)
 
-add_executable(unstable01       src/03_compaction/unstable01.cu)
-add_executable(unstable02       src/03_compaction/unstable02.cu)
+add_executable(unstable01   src/03_compaction/unstable01.cu)
+add_executable(unstable02   src/03_compaction/unstable02.cu)
+add_executable(stable01     src/03_compaction/stable01.cu)
+add_executable(stable02     src/03_compaction/stable02.cu)
+
+add_executable(stable_partition01     src/04_partition/stable_partition01.cu)
+
+
+
+
+
+
+
+
+
 
 
 
