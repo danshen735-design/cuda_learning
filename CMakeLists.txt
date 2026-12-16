@@ -9,10 +9,8 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CUDA_STANDARD 17)
 set(CMAKE_CUDA_STANDARD_REQUIRED ON)
 
-# 3. 自动匹配本机显卡算力架构（CMake 3.24+ 原生支持 native）
-if(NOT DEFINED CMAKE_CUDA_ARCHITECTURES)
-    set(CMAKE_CUDA_ARCHITECTURES native)
-endif()
+# 3. 设置 CUDA 编译架构（GTX 1650，Compute Capability 7.5）
+set(CMAKE_CUDA_ARCHITECTURES 75)
 
 # 4. 默认开启 Release 高性能编译优化（避免 Debug 模式拖慢测速）
 if(NOT CMAKE_BUILD_TYPE)
@@ -46,6 +44,17 @@ add_executable(stable01     src/03_compaction/stable01.cu)
 add_executable(stable02     src/03_compaction/stable02.cu)
 
 add_executable(stable_partition01     src/04_partition/stable_partition01.cu)
+
+add_executable(histogram01    src/05_histogram/histogram01.cu)
+add_executable(histogram02    src/05_histogram/histogram02.cu)
+add_executable(histogram03    src/05_histogram/histogram03.cu)
+add_executable(histogram04    src/05_histogram/histogram04.cu)
+
+
+
+
+
+
 
 
 

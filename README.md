@@ -81,5 +81,43 @@ cat << 'EOF' > README.md
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | `stable_partition01` | Multi Block + Thread Local Count + Blelloch Scan + Block Offset + Scatter | `<<<256, 256>>>` | 10,000,000 | 2,500,000 | 46.1833 ms | 5.19668 GB/s |
 
+### 8. Histogram（直方图）
+
+输入为长度 N 的整数数组，元素范围为 [0, 255]，统计每个元素出现的次数。
+
+测试配置：
+- N = 10,000,000
+- Grid Size = 256
+- Block Size = 256
+- Bin Count = 256
+- Benchmark Iterations = 50
+
+#### 性能测试（Benchmark）
+
+| 版本 | 核心实现策略 | Grid / Block | 输入规模 | 均匀分布平均耗时 | 均匀分布有效带宽 | 高度集中平均耗时 | 高度集中有效带宽 |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `histogram01` | Global Memory Atomic | `<<<256, 256>>>` | 10,000,000 | 6.12409 ms | 6.53158 GB/s | 7.46823 ms | 5.35602 GB/s |
+| `histogram02` | Shared Memory Histogram + Block Atomic Merge | `<<<256, 256>>>` | 10,000,000 | 1.67281 ms | 23.9119 GB/s | 1.81099 ms | 22.0873 GB/s |
+| `histogram03` | Shared Memory + Warp Aggregation + Match Any | `<<<256, 256>>>` | 10,000,000 | 5.72588 ms | 6.98582 GB/s | 5.83774 ms | 6.85197 GB/s |
+| `histogram04` | Shared Memory + Warp Aggregation + Grid-Stride | `<<<256, 256>>>` | 10,000,000 | 1.15474 ms | 34.6399 GB/s | 0.415514 ms | 96.2663 GB/s |
+
+#### 优化过程
+
+1. `histogram01`：基础版本，每个线程读取元素后直接使用 Global Memory Atomic 更新对应 Bin。
+
+2. `histogram02`：引入 Shared Memory Histogram。每个 Block 在共享内存中建立局部直方图，统计完成后再合并到 Global Memory，减少全局原子操作竞争。
+
+3. `histogram03`：引入 Warp Aggregation，使用 `__match_any_sync()` 匹配 Warp 内相同数值的线程，通过 `__popc()` 统计匹配数量，仅由 Leader 执行 Atomic，减少相同 Bin 的原子操作次数。但原有连续分块的数据分配方式导致访存效率较低，整体性能不理想。
+
+4. `histogram04`：将线程数据分配方式改为 Grid-Stride，使同一 Warp 内的线程每轮访问连续的 Global Memory 地址，改善合并访存，同时保留 Warp Aggregation，减少相同 Bin 的 Atomic 竞争。
+
+#### 实验结论
+
+- Shared Memory Histogram 相比直接使用 Global Memory Atomic 有明显性能提升。
+- Warp Aggregation 并不一定带来性能提升，其效果与数据分布、访存模式有关。
+- `histogram03` 虽然减少了 Atomic 操作次数，但访存效率较低，整体性能反而下降。
+- `histogram04` 结合 Grid-Stride 和 Warp Aggregation，同时改善访存效率和原子操作竞争，取得了当前最好的测试结果。
+- 高度集中分布下，同一个 Warp 内有大量相同数值，可以将最多 32 个线程的 Atomic 操作合并为一次，因此 `histogram04` 在高度集中分布下表现尤其突出。
+
 
 EOF
