@@ -50,6 +50,14 @@ add_executable(histogram02    src/05_histogram/histogram02.cu)
 add_executable(histogram03    src/05_histogram/histogram03.cu)
 add_executable(histogram04    src/05_histogram/histogram04.cu)
 
+add_executable(sort01    src/06_sort/sort01.cu)
+add_executable(sort02    src/06_sort/sort02.cu)
+add_executable(radix01    src/06_sort/radix01.cu)
+target_compile_options(radix01 PRIVATE $<$<COMPILE_LANGUAGE:CUDA>:--extended-lambda>)
+add_executable(radix02    src/06_sort/radix02.cu)
+
+
+
 
 
 

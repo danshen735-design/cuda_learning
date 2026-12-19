@@ -119,5 +119,24 @@ cat << 'EOF' > README.md
 - `histogram04` 结合 Grid-Stride 和 Warp Aggregation，同时改善访存效率和原子操作竞争，取得了当前最好的测试结果。
 - 高度集中分布下，同一个 Warp 内有大量相同数值，可以将最多 32 个线程的 Atomic 操作合并为一次，因此 `histogram04` 在高度集中分布下表现尤其突出。
 
+### 9. Sort（排序）
+
+输入为长度 N 的整数数组，使用双调排序（Bitonic Sort）和基数排序（Radix Sort）实现 GPU 并行升序排序。
+
+测试配置：
+- N = 256 / 65,536
+- Block Size = 256（手写 Kernel）
+- Bitonic Sort：单 Block 排序 / 多 Block 排序
+- Radix Sort：1-bit / 4-bit
+
+#### 性能测试（Benchmark）
+
+| 版本 | 核心实现策略 | Grid / Block | 输入规模 | 平均耗时 |
+| :--- | :--- | :--- | :--- | :--- |
+| `sort01` | Single Block Bitonic Sort + Global Memory | `<<<1, 256>>>` | 256 | 0.0238963 ms |
+| `sort02` | Multi-Block Bitonic Sort + Shared Memory Local Sort + Global Merge + Local Merge | `<<<256, 256>>>` | 65,536 | 0.946318 ms |
+| `radix01` | 1-bit Radix Sort + Thrust Stable Partition | Thrust 自动配置 | 65,536 | 8.71405 ms |
+| `radix02` | 4-bit Radix Sort + Shared Memory Histogram + Blelloch Exclusive Scan + Stable Scatter | 多 Kernel | 65,536 | 0.455951 ms |
+
 
 EOF
