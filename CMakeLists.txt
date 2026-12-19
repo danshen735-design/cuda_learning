@@ -56,6 +56,14 @@ add_executable(radix01    src/06_sort/radix01.cu)
 target_compile_options(radix01 PRIVATE $<$<COMPILE_LANGUAGE:CUDA>:--extended-lambda>)
 add_executable(radix02    src/06_sort/radix02.cu)
 
+add_executable(tranpose01    src/07_tranpose/tranpose01.cu)
+add_executable(tranpose02    src/07_tranpose/tranpose02.cu)
+add_executable(tranpose03    src/07_tranpose/tranpose03.cu)
+
+
+
+
+
 
 
 

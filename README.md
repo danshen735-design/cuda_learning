@@ -138,5 +138,50 @@ cat << 'EOF' > README.md
 | `radix01` | 1-bit Radix Sort + Thrust Stable Partition | Thrust 自动配置 | 65,536 | 8.71405 ms |
 | `radix02` | 4-bit Radix Sort + Shared Memory Histogram + Blelloch Exclusive Scan + Stable Scatter | 多 Kernel | 65,536 | 0.455951 ms |
 
+### 10. Matrix Transpose（矩阵转置）
+
+输入为一个 `ROWS × COLS` 的二维矩阵，使用 CUDA 实现矩阵转置。
+
+
+测试配置：
+- ROWS = 4096
+- COLS = 4096
+- Data Type = float
+- Grid Size = 128 × 128
+- Block Size = 32 × 32
+- 每个 Block 包含 1024 个线程
+- 每个线程处理一个元素
+- Benchmark Warmup Iterations = 5
+- Benchmark Test Iterations = 50
+
+#### 性能测试（Benchmark）
+
+| 版本 | 核心实现策略 | Grid / Block | 输入规模 | 平均耗时 | 有效带宽 |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `transpose01` | Naive Transpose + Global Memory | `<<<128×128, 32×32>>>` | 4096 × 4096 | 3.9791 ms | 33.7307 GB/s |
+| `transpose02` | Shared Memory Tiled Transpose | `<<<128×128, 32×32>>>` | 4096 × 4096 | 2.67837 ms | 50.1116 GB/s |
+| `transpose03` | Shared Memory Tiled Transpose + Padding（消除 Bank Conflict） | `<<<128×128, 32×32>>>` | 4096 × 4096 | 1.34859 ms | 99.5248 GB/s |
+
+#### 核心优化策略
+
+**transpose01：Naive Transpose**
+- 采用二维 Grid 和二维 Block。
+- 每个线程处理一个矩阵元素。
+- Global Memory 读取为合并访存。
+- Global Memory 写入存在非合并访存。
+
+**transpose02：Shared Memory Tiled Transpose**
+- 使用 Shared Memory 暂存矩阵分块。
+- 读取阶段实现 Global Memory 合并访存。
+- 通过 Shared Memory 内部交换行列，实现转置。
+- 改善 Global Memory 写入效率。
+
+**transpose03：Shared Memory + Padding**
+- 在 Shared Memory 中使用 `float tile[32][33]`。
+- 每行额外增加一个元素的存储空间。
+- 改变 Shared Memory 的 Bank 映射关系。
+- 消除转置读取过程中的 Bank Conflict。
+
+
 
 EOF
