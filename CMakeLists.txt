@@ -60,6 +60,29 @@ add_executable(tranpose01    src/07_tranpose/tranpose01.cu)
 add_executable(tranpose02    src/07_tranpose/tranpose02.cu)
 add_executable(tranpose03    src/07_tranpose/tranpose03.cu)
 
+add_executable(GEMV00    src/08_GEMV/GEMV00.cu)
+find_package(CUDAToolkit REQUIRED)
+target_link_libraries(GEMV00 PRIVATE CUDA::cublas)
+add_executable(GEMV01    src/08_GEMV/GEMV01.cu)
+
+add_executable(GEMM00    src/09_GEMM/GEMM00.cu)
+target_link_libraries(GEMM00 PRIVATE CUDA::cublas)
+add_executable(GEMM01    src/09_GEMM/GEMM01.cu)
+add_executable(GEMM02    src/09_GEMM/GEMM02.cu)
+add_executable(GEMM03    src/09_GEMM/GEMM03.cu)
+add_executable(GEMM04    src/09_GEMM/GEMM04.cu)
+add_executable(GEMM05    src/09_GEMM/GEMM05.cu)
+add_executable(GEMM06    src/09_GEMM/GEMM06.cu)
+add_executable(GEMM07    src/09_GEMM/GEMM07.cu)
+add_executable(GEMM08    src/09_GEMM/GEMM08.cu)
+
+
+
+
+
+
+
+
 
 
 

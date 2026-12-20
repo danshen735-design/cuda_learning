@@ -1,4 +1,4 @@
-cat << 'EOF' > README.md
+
 # CUDA Parallel Algorithms Learning
 
 基于 C++20、CMake 与 CUDA 手写实现的高性能 GPU 并行算子学习仓库，重点关注访存合并、共享内存（Shared Memory）、Warp Shuffle、原子操作与实测有效带宽优化。
@@ -182,6 +182,115 @@ cat << 'EOF' > README.md
 - 改变 Shared Memory 的 Bank 映射关系。
 - 消除转置读取过程中的 Bank Conflict。
 
+### 11. GEMV（矩阵向量乘法）
+
+计算：
+
+\[
+y=Ax
+\]
+
+其中：
+- A：输入矩阵。
+- x：输入向量。
+- y：输出向量。
+
+测试配置：
+- M = 4096
+- K = 4096
+- Matrix Size = 4096 × 4096
+- Data Type = float
+- Grid Size = 512
+- Block Size = 256
+- 每个 Block 包含 8 个 Warp。
+- 每个 Warp 负责矩阵的一行。
+- 每个线程处理 128 个元素。
+- Benchmark Warmup Iterations = 5
+- Benchmark Test Iterations = 50
+
+#### 性能测试（Benchmark）
+
+| 版本 | 核心实现策略 | Grid / Block | 输入规模 | 平均耗时 | 有效带宽 |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `GEMV00` | cuBLAS `cublasSgemv` | Library | 4096 × 4096 | 0.378737 ms | 177.28 GB/s |
+| `GEMV01` | Warp-per-row + 非合并访存 + Warp Shuffle | `<<<512, 256>>>` | 4096 × 4096 | 3.66212 ms | 18.3341 GB/s |
+| `x_GEMV01` | Warp-per-row + 合并访存 + Warp Shuffle | `<<<512, 256>>>` | 4096 × 4096 | 0.381088 ms | 176.184 GB/s |
+
+#### 核心优化策略
+
+**GEMV00：cuBLAS**
+
+- 使用 NVIDIA cuBLAS 库函数 `cublasSgemv`。
+- 作为性能参考基准。
+- 注意 cuBLAS 默认采用列优先矩阵布局，通过 `CUBLAS_OP_T` 适配行优先输入。
+
+**GEMV01：非合并访存**
+
+- 一个 Warp 负责矩阵的一行。
+- 一个 Block 负责8行。
+- 每个线程负责128个元素。
+- 使用 `__shfl_down_sync` 实现 Warp 内归约。
+- 相邻 Lane 访问的矩阵地址相距512 Bytes，导致 Global Memory 非合并访存。
+
+**x_GEMV01：合并访存**
+
+- 保持原有 Grid、Block 和 Warp 分工不变。
+- 改变每个线程负责的元素位置。
+- 使用：
+
+```cpp
+int col = lane_id + i * 32;
+```
+
+- 相邻 Lane 每次访问连续的32个 float。
+- 实现 Global Memory 合并访存。
+- 使用 Warp Shuffle 完成归约。
+
+#### 性能分析
+
+以 GEMV01 为基准：
+
+- x_GEMV01 加速约 9.61 倍。
+- 有效带宽从 18.3341 GB/s 提升至 176.184 GB/s。
+
+与 cuBLAS 对比：
+
+- x_GEMV01 耗时仅比 cuBLAS 高约 0.62%。
+- 手写 Kernel 达到 cuBLAS 约 99.38% 的执行性能。
 
 
-EOF
+### 12. GEMM（通用矩阵乘法）
+
+计算矩阵乘法 C = A × B，依次实现朴素矩阵乘法、共享内存分块、寄存器分块、Bank Conflict 优化以及向量化访存，并与 cuBLAS 进行性能对比。
+
+测试配置：
+- Matrix A = 4096 × 4096
+- Matrix B = 4096 × 4096
+- Matrix C = 4096 × 4096
+- Data Type = FP32
+- FLOPs = 2 × M × N × K
+- Warmup Iterations = 5
+- Benchmark Iterations = 50
+
+#### 性能测试（Benchmark）
+
+| 版本 | 核心实现策略 | Grid Size | Block Size | Thread Tile | 平均耗时 | 计算性能 |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `GEMM00` | cuBLAS（性能基准） | Library | Library | Library | 76.4906 ms | 1.79681 TFLOPS |
+| `GEMM01` | Naive GEMM | — | — | 1 × 1 | 582.060 ms | 0.236125 TFLOPS |
+| `GEMM02` | Shared Memory Tiling（Tile = 16） | 256 × 256 | 16 × 16 | 1 × 1 | 354.802 ms | 0.387368 TFLOPS |
+| `GEMM02` | Shared Memory Tiling（Tile = 32） | 128 × 128 | 32 × 32 | 1 × 1 | 345.756 ms | 0.397503 TFLOPS |
+| `GEMM03` | Shared Memory + 1×2 Register Tiling | 128 × 256 | 16 × 16 | 1 × 2 | 285.001 ms | 0.482240 TFLOPS |
+| `GEMM04` | Shared Memory + 1×4 Register Tiling | 64 × 256 | 16 × 16 | 1 × 4 | 297.203 ms | 0.462442 TFLOPS |
+| `GEMM05` | Shared Memory + 2×2 Register Tiling | 128 × 128 | 16 × 16 | 2 × 2 | 187.005 ms | 0.734947 TFLOPS |
+| `GEMM06` | Shared Memory + 4×4 Register Tiling | 64 × 64 | 16 × 16 | 4 × 4 | 107.897 ms | 1.27379 TFLOPS |
+| `GEMM07` | 4×4 Register Tiling + Padding + Shared Memory Layout | 64 × 64 | 16 × 16 | 4 × 4 | 92.9208 ms | 1.47910 TFLOPS |
+| `GEMM08` | GEMM07 + float4 Vectorized Load/Store（B/C） | 64 × 64 | 16 × 16 | 4 × 4 | 84.3818 ms | 1.62878 TFLOPS |
+
+#### 当前优化结果
+
+- GEMM08 相比 GEMM01，性能提升约 6.90 倍。
+- GEMM08 达到当前 cuBLAS 基准性能的 90.65%。
+- GEMM07 通过 Padding 和共享内存布局调整，消除标量访存模式下的 Bank Conflict。
+- GEMM08 使用 float4 向量化加载矩阵 B、写回矩阵 C，保留 GEMM07 的共享内存布局。
+- 当前采用全 1 矩阵进行初步正确性验证，尚未完成任意输入及边界条件的全面验证。
