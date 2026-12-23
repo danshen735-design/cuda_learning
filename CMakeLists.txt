@@ -77,6 +77,24 @@ add_executable(GEMM07    src/09_GEMM/GEMM07.cu)
 add_executable(GEMM08    src/09_GEMM/GEMM08.cu)
 
 
+add_executable(1D01 "src/10_1D convolution/1Dconvolution01.cu")
+add_executable(1D02 "src/10_1D convolution/1Dconvolution02.cu")
+add_executable(1D03 "src/10_1D convolution/1Dconvolution03.cu")
+add_executable(1D04 "src/10_1D convolution/1Dconvolution04.cu")
+add_executable(1D05 "src/10_1D convolution/1Dconvolution05.cu")
+add_executable(1D06 "src/10_1D convolution/1Dconvolution06.cu")
+add_executable(1D07 "src/10_1D convolution/1Dconvolution07.cu")
+add_executable(1D08 "src/10_1D convolution/1Dconvolution08.cu")
+
+
+
+
+
+
+
+
+
+
 
 
 

@@ -294,3 +294,53 @@ int col = lane_id + i * 32;
 - GEMM07 通过 Padding 和共享内存布局调整，消除标量访存模式下的 Bank Conflict。
 - GEMM08 使用 float4 向量化加载矩阵 B、写回矩阵 C，保留 GEMM07 的共享内存布局。
 - 当前采用全 1 矩阵进行初步正确性验证，尚未完成任意输入及边界条件的全面验证。
+
+#### 后续优化方向（Future Optimizations）
+
+CUDA Core 优化：
+- Double Buffering（双缓冲）
+- Register Prefetching（寄存器预取）
+- Block Swizzling（Block 索引重排）
+- Split-K（K 维度拆分）
+- Vectorized Load A（A 矩阵向量化加载）
+- Loop Unrolling（循环展开）
+- Kernel Specialization（核函数特化）
+- Tile Size Tuning（分块尺寸调优）
+- Software Pipelining（软件流水线）
+- Kernel Fusion（核函数融合）
+
+高级架构优化：
+- Tensor Core（张量核心）
+- WMMA（Warp 矩阵乘加）
+- MMA（矩阵乘加指令）
+- Async Copy（异步拷贝）
+- Multi-stage Pipeline（多阶段流水线）
+- Shared Memory Swizzling（共享内存地址重排）
+- Persistent Kernel（持久化 Kernel）
+- Stream-K（K 维度任务调度）
+
+
+
+# 13. 1D Convolution
+
+## 测试配置
+
+- Input Size: 10,000,000
+- Kernel Size: 31
+- Output Size: 9,999,970
+- Block Size: 256
+- GPU: 本机测试环境
+
+##  已完成优化
+
+| Version | Optimization | Average Time |
+|---|---|---:|
+| 01 | Naive Convolution | 2.39762 ms |
+| 02 | Shared Memory + Halo | 2.53620 ms |
+| 03 | Constant Memory | 1.36835 ms |
+| 04 | Register Tiling (2 Outputs/Thread) | 1.33258 ms |
+| 05A | Register + Warp Shuffle | 2.72341 ms |
+| 06 | Shared Memory + Warp Shuffle | 2.30533 ms |
+| 07 | Float2 Vectorized Load + Register Tiling | 0.769242 ms |
+| 08 | Float4 Vectorized Load + Register Tiling | 0.585956 ms |
+
