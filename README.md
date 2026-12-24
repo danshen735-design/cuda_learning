@@ -369,3 +369,27 @@ CUDA Core 优化：
 | 02 | Shared + Constant Memory | 2.58875 ms |
 | 03 | Separable Convolution | 2.06356 ms |
 
+# 15. Self-Attention
+
+### 实现内容
+
+- **Attention01：** cuBLAS 计算 QKᵀ 和 PV，自定义 CUDA Kernel 实现 Softmax。
+- **Attention02：** 使用 Online Softmax，在线维护最大值和指数和。
+
+### Benchmark
+
+测试规模：Q（1024×64）、K（1024×64）、V（1024×64），FP32。
+
+| 指标 | Attention01 | Attention02 |
+|---|---:|---:|
+| QKᵀ | 0.088965 ms | 0.088920 ms |
+| Softmax | 0.117023 ms | 0.108602 ms |
+| PV | 0.109233 ms | 0.108943 ms |
+| **Total** | **0.316517 ms** | **0.299932 ms** |
+
+- Softmax 耗时降低约 7.20%。
+- 整体 Attention 耗时降低约 5.24%。
+
+### FlashAttention
+把大矩阵切成小块做分块矩阵乘法。针对每一行的小块，从左到右往后扫，扫一块、算一块、更新一次最大值和累计值。
+因为扫描途中看到的局部 max 不一定是整行的最终 max，所以每次发现更大的 max，就顺手把之前攒下来的旧结果统一缩小修正，永远不用回头重读旧块。

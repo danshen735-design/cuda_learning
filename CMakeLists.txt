@@ -90,6 +90,10 @@ add_executable(2D01 "src/11_2D_convolution/2Dconvolution01.cu")
 add_executable(2D02 "src/11_2D_convolution/2Dconvolution02.cu")
 add_executable(2D03 "src/11_2D_convolution/2Dconvolution03.cu")
 
+add_executable(self_attention01 src/12_self_attention/self_attention01.cu)
+target_link_libraries(self_attention01  PRIVATE CUDA::cublas)
+add_executable(self_attention02 src/12_self_attention/self_attention02.cu)
+target_link_libraries(self_attention02  PRIVATE CUDA::cublas)
 
 
 
