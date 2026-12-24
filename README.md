@@ -344,3 +344,57 @@ CUDA Core 优化：
 | 07 | Float2 Vectorized Load + Register Tiling | 0.769242 ms |
 | 08 | Float4 Vectorized Load + Register Tiling | 0.585956 ms |
 
+# 14. 2D Convolution
+
+
+### 可分离条件
+
+卷积核矩阵的 Rank = 1，即可以分解为两个向量的外积：
+
+\[
+K=V\times H
+\]
+
+例如：
+
+\[
+K=
+\begin{bmatrix}
+1&1&1\\
+1&1&1\\
+1&1&1
+\end{bmatrix}
+=
+\begin{bmatrix}
+1\\1\\1
+\end{bmatrix}
+\begin{bmatrix}
+1&1&1
+\end{bmatrix}
+\]
+
+### 使用方法
+
+将一次二维卷积分解为两次一维卷积：
+
+1. Horizontal Convolution：横向卷积。
+2. Vertical Convolution：纵向卷积。
+
+两次计算结果与原二维卷积数学等价。
+
+计算量从：
+
+\[
+K^2\rightarrow 2K
+\]
+
+中间结果通过 Global Memory 传递。
+
+## Benchmark
+
+| 版本 | 优化方式 | Average Time |
+|---|---|---:|
+| 01 | Direct Convolution | 2.60817 ms |
+| 02 | Shared + Constant Memory | 2.58875 ms |
+| 03 | Separable Convolution | 2.06356 ms |
+

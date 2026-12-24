@@ -86,6 +86,13 @@ add_executable(1D06 "src/10_1D convolution/1Dconvolution06.cu")
 add_executable(1D07 "src/10_1D convolution/1Dconvolution07.cu")
 add_executable(1D08 "src/10_1D convolution/1Dconvolution08.cu")
 
+add_executable(2D01 "src/11_2D_convolution/2Dconvolution01.cu")
+add_executable(2D02 "src/11_2D_convolution/2Dconvolution02.cu")
+add_executable(2D03 "src/11_2D_convolution/2Dconvolution03.cu")
+
+
+
+
 
 
 
