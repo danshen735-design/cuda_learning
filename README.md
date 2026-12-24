@@ -349,29 +349,7 @@ CUDA Core 优化：
 
 ### 可分离条件
 
-卷积核矩阵的 Rank = 1，即可以分解为两个向量的外积：
-
-\[
-K=V\times H
-\]
-
-例如：
-
-\[
-K=
-\begin{bmatrix}
-1&1&1\\
-1&1&1\\
-1&1&1
-\end{bmatrix}
-=
-\begin{bmatrix}
-1\\1\\1
-\end{bmatrix}
-\begin{bmatrix}
-1&1&1
-\end{bmatrix}
-\]
+卷积核矩阵的 Rank = 1，即可以分解为两个向量的外积
 
 ### 使用方法
 
@@ -381,13 +359,6 @@ K=
 2. Vertical Convolution：纵向卷积。
 
 两次计算结果与原二维卷积数学等价。
-
-计算量从：
-
-\[
-K^2\rightarrow 2K
-\]
-
 中间结果通过 Global Memory 传递。
 
 ## Benchmark
